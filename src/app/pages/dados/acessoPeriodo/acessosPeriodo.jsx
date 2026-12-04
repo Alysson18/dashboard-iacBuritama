@@ -124,13 +124,14 @@ function AcessoPessoas() {
 
             autoTable(doc, {
                 startY: 32,
-                head: [['Código', 'Nome Completo', 'Telefone', 'Tipo Pessoa', 'Origem', 'Data Checkin']],
+                head: [['Código', 'Nome Completo', 'Telefone', 'Tipo Pessoa', 'Origem', '1ª Vez', 'Data Checkin']],
                 body: res.data.DATA.map((CC) => ([
                     CC.ID_PESSOA,
                     CC.NOME,
                     Mask.telefone(CC.TELEFONE),
                     CC.MEMBRO === 'S' ? 'Membro' : 'Visitante',
                     CC.ORIGEM,
+                    CC.PRIMEIRA_VEZ ? `Sim (${CC.PRIMEIRO_CHECKIN_FORMATADO})` : '',
                     CC.DATA_FORMATADA,
                 ])),
                 styles: { fontSize: 8, cellPadding: 1.5 },
@@ -203,6 +204,7 @@ function AcessoPessoas() {
                                 <th className='nome' scope="col">Telefone</th>
                                 <th className='nome' scope="col">Tipo Pessoa</th>
                                 <th className='nome' scope="col">Origem</th>
+                                <th className='nome' scope="col">1ª Vez</th>
                                 <th className='fim_Grid' scope="col">Data Checkin</th>
                             </tr>
                         </thead>
@@ -215,12 +217,24 @@ function AcessoPessoas() {
                                         <td>{Mask.telefone(CC.TELEFONE)}</td>
                                         <td>{(CC.MEMBRO === 'S') ? 'Membro' : 'Visitante'}</td>
                                         <td>{CC.ORIGEM}</td>
+                                        <td>
+                                            {CC.PRIMEIRA_VEZ ? (
+                                                <span className="badge rounded-pill bg-success"
+                                                    title={`Primeiro acesso em ${CC.PRIMEIRO_CHECKIN_FORMATADO}`}>
+                                                    <i className="bi bi-star-fill me-1"></i>Primeira vez
+                                                </span>
+                                            ) : '-'}
+                                            {/* Voltou de novo dentro do mesmo período: mostra quando foi a 1ª */}
+                                            {CC.PRIMEIRA_VEZ && CC.PRIMEIRO_CHECKIN_FORMATADO !== CC.DATA_FORMATADA ? (
+                                                <div className="small text-muted">em {CC.PRIMEIRO_CHECKIN_FORMATADO}</div>
+                                            ) : null}
+                                        </td>
                                         <td>{CC.DATA_FORMATADA}</td>
                                     </tr>
                                 ))
                             ) : (
                                 <tr>
-                                    <td colSpan="6" className="text-center">Nenhuma pessoa encontrada</td>
+                                    <td colSpan="7" className="text-center">Nenhuma pessoa encontrada</td>
                                 </tr>
 
                             )
