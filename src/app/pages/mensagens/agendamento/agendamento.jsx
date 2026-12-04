@@ -7,6 +7,7 @@ import 'toastr/build/toastr.min.css';
 
 const ROTULO_TIPO_PESSOA = { S: 'Membros', N: 'Visitantes', T: 'Todos' };
 const DIAS_SEMANA = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+const ROTULO_MIDIA = { video: 'vídeo', image: 'imagem', document: 'documento' };
 const BADGE_STATUS = {
     PENDENTE: 'bg-warning text-dark',
     ENVIADO: 'bg-success',
@@ -29,6 +30,7 @@ function MensagensAgendamento() {
     const [hora, setHora] = useState('');
     const [recorrencia, setRecorrencia] = useState('');
     const [primeiraConexaoDia, setPrimeiraConexaoDia] = useState('');
+    const [midiaUrl, setMidiaUrl] = useState('');
 
     useEffect(() => {
         const fetchAgendamentos = async () => {
@@ -73,7 +75,14 @@ function MensagensAgendamento() {
         setHora('');
         setRecorrencia('');
         setPrimeiraConexaoDia('');
+        setMidiaUrl('');
     }
+
+    // Formato do cabeçalho do template escolhido (VIDEO/IMAGE/DOCUMENT) -> tipo usado no envio
+    const cabecalhoTemplate = (templates.find((tpl) => tpl.name === templateSelecionado)?.components || [])
+        .find((c) => c.type === 'HEADER');
+    const midiaTipo = cabecalhoTemplate && ['VIDEO', 'IMAGE', 'DOCUMENT'].includes(cabecalhoTemplate.format)
+        ? cabecalhoTemplate.format.toLowerCase() : null;
 
     function AlterarPrimeiraConexao(valor) {
         setPrimeiraConexaoDia(valor);
@@ -89,6 +98,10 @@ function MensagensAgendamento() {
     function Salvar() {
         if (!tipoPessoa || !templateSelecionado || !data || !hora) {
             toastr.warning('Preencha o público, a mensagem, a data e o horário.', 'Atenção');
+            return;
+        }
+        if (midiaTipo && !/^https:\/\//i.test(midiaUrl.trim())) {
+            toastr.warning(`Este template tem ${ROTULO_MIDIA[midiaTipo]} no cabeçalho: informe o link público (https://) do arquivo.`, 'Atenção');
             return;
         }
         if (idadeMinima && idadeMaxima && Number(idadeMinima) > Number(idadeMaxima)) {
@@ -107,6 +120,8 @@ function MensagensAgendamento() {
             HORA: hora,
             RECORRENCIA: recorrencia || null,
             PRIMEIRA_CONEXAO_DIA: primeiraConexaoDia,
+            MIDIA_TIPO: midiaTipo,
+            MIDIA_URL: midiaTipo ? midiaUrl.trim() : null,
         }).then(function (AxiosResponse) {
             Loading.hide();
             if (AxiosResponse.data.SUCCESS === true) {
@@ -304,6 +319,19 @@ function MensagensAgendamento() {
                                                 ))}
                                             </select>
                                         </div>
+
+                                        {midiaTipo && (
+                                            <div className="col-md-12 p-1">
+                                                <b className="labelDescC">Link do(a) {ROTULO_MIDIA[midiaTipo]} do cabeçalho</b>
+                                                <input type="url" className="form-control form-control-sm"
+                                                    value={midiaUrl} onChange={(e) => setMidiaUrl(e.target.value)}
+                                                    placeholder="https://seusite.com.br/video.mp4" />
+                                                <small className="text-muted">
+                                                    O WhatsApp exige o arquivo em todo envio. Use um link público e direto
+                                                    {midiaTipo === 'video' ? ' para um .mp4 de até 16 MB' : ''}.
+                                                </small>
+                                            </div>
+                                        )}
 
                                         <div className="col-md-6 p-1">
                                             <b className="labelDescC">{recorrencia ? 'Data do Primeiro Disparo' : 'Data do Disparo'}</b>
